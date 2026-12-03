@@ -1,5 +1,5 @@
 // import { useEffect, useState } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useArgs } from 'storybook/preview-api';
 
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -405,6 +405,11 @@ const meta: Meta<typeof Modal> = {
             control: 'text',
             description: '설명문 요소의 id. 지정하면 패널의 aria-describedby로 연결된다',
         },
+
+        initialFocusRef: {
+            control: false,
+            description: '열릴 때 처음 포커스할 요소의 ref. 패널 안에 있고 포커스를 받을 때만 쓰고, 아니면 기존 규칙으로 돌아간다',
+        },
     },
 
     args: {
@@ -475,6 +480,65 @@ function AlertDialogExample() {
 
 export const AlertDialog: Story = {
     render: () => <AlertDialogExample />,
+
+    parameters: {
+        controls: {
+            disable: true,
+        },
+    },
+};
+
+/**
+ * 처음 포커스할 요소 지정 (initialFocusRef)
+ * Body의 첫 요소(분류) 대신 검색어 입력에 처음 포커스를 준다.
+ */
+function InitialFocusExample() {
+    const [open, setOpen] = useState(false);
+    const keywordRef = useRef<HTMLInputElement>(null);
+
+    return (
+        <div style={{ minHeight: '400px', padding: '32px' }}>
+            <Button onClick={() => setOpen(true)}>
+                게시글 검색
+            </Button>
+
+            <Modal
+                open={open}
+                title="게시글 검색"
+                initialFocusRef={keywordRef}
+                onClose={() => setOpen(false)}
+                footer={(
+                    <>
+                        <Button variant="outline" color="neutral" onClick={() => setOpen(false)}>
+                            취소
+                        </Button>
+                        <Button onClick={() => setOpen(false)}>
+                            검색
+                        </Button>
+                    </>
+                )}
+            >
+                <Select
+                    id="modal-initial-focus-category"
+                    label="분류"
+                    options={[
+                        { label: '전체', value: 'all' },
+                        { label: '공지', value: 'notice' },
+                    ]}
+                />
+                <Input
+                    ref={keywordRef}
+                    id="modal-initial-focus-keyword"
+                    label="검색어"
+                    placeholder="검색어를 입력하세요."
+                />
+            </Modal>
+        </div>
+    );
+}
+
+export const InitialFocus: Story = {
+    render: () => <InitialFocusExample />,
 
     parameters: {
         controls: {

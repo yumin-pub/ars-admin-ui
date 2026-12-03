@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -11,6 +11,8 @@ function ModalPage() {
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [isNoFooterOpen, setIsNoFooterOpen] = useState(false);
+    const [isSearchOpen, setIsSearchOpen] = useState(false);
+    const searchInputRef = useRef<HTMLInputElement>(null);
 
     return (
         <main className="ui-doc">
@@ -299,6 +301,73 @@ function ModalPage() {
                                 확인
                             </Button>
                         </div>
+                    </Modal>
+                </div>
+
+                <div className="ui-doc__group">
+                    <h3 className="ui-doc__group-title">
+                        Initial Focus
+                    </h3>
+
+                    <Button
+                        variant="solid"
+                        color="primary"
+                        size="md"
+                        onClick={() => setIsSearchOpen(true)}
+                    >
+                        Initial Focus 열기
+                    </Button>
+
+                    {/* 첫 요소(분류) 대신 검색어 입력에 처음 포커스를 준다 */}
+                    <Modal
+                        open={isSearchOpen}
+                        title="게시글 검색"
+                        size="md"
+                        initialFocusRef={searchInputRef}
+                        onClose={() => setIsSearchOpen(false)}
+                        footer={
+                            <>
+                                <Button
+                                    variant="outline"
+                                    color="secondary"
+                                    size="md"
+                                    onClick={() => setIsSearchOpen(false)}
+                                >
+                                    취소
+                                </Button>
+
+                                <Button
+                                    variant="solid"
+                                    color="primary"
+                                    size="md"
+                                    onClick={() => setIsSearchOpen(false)}
+                                >
+                                    검색
+                                </Button>
+                            </>
+                        }
+                    >
+                        <Select
+                            id="modal-search-category"
+                            label="분류"
+                            options={[
+                                {
+                                    label: '전체',
+                                    value: 'all',
+                                },
+                                {
+                                    label: '공지',
+                                    value: 'notice',
+                                },
+                            ]}
+                        />
+
+                        <Input
+                            ref={searchInputRef}
+                            id="modal-search-keyword"
+                            label="검색어"
+                            placeholder="검색어를 입력하세요."
+                        />
                     </Modal>
                 </div>
             </section>

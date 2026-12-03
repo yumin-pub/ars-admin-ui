@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 export type ModalSize =
     | 'sm'
@@ -26,6 +26,12 @@ export interface ModalProps {
     // 설명문 요소의 id (선택). 지정하면 패널에 aria-describedby로 연결된다. 지정하지 않으면 기존 DOM과 같다.
     // alertdialog는 무엇을 확인하는지 설명문을 연결하는 것이 권장된다.
     ariaDescribedBy?: string;
+
+    // 열릴 때 처음 포커스를 줄 요소 (선택).
+    // 요소가 모달 패널 안에 있고 실제로 포커스를 받을 때만 쓴다.
+    // 없거나, 패널 밖이거나, 포커스를 받지 못하면(disabled 등) 기존 규칙(Body → Footer → 패널)으로 돌아간다.
+    // 지정하지 않으면 기존 동작과 같다.
+    initialFocusRef?: RefObject<HTMLElement | null>;
 }
 
 export type ModalRole =

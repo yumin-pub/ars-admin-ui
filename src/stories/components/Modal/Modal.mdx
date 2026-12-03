@@ -83,6 +83,7 @@ Footer 없이 Header와 Body 영역만 사용하는 모달입니다.
 | `panelClassName` | `string` | `''` | `ui-modal__panel` 추가 클래스 |
 | `role` | `'dialog' \| 'alertdialog'` | `'dialog'` | 패널의 role. 삭제 확인처럼 사용자의 응답이 꼭 필요한 경고·확인에는 `'alertdialog'` |
 | `ariaDescribedBy` | `string` | - | 설명문 요소의 id. 지정하면 패널에 `aria-describedby`로 연결됩니다. 지정하지 않으면 기존 DOM과 같습니다 |
+| `initialFocusRef` | `RefObject<HTMLElement \| null>` | - | 열릴 때 처음 포커스할 요소의 ref. 요소가 패널 안에 있고 실제로 포커스를 받을 때만 쓰고, 아니면 기존 규칙(Body → Footer → 패널)으로 돌아갑니다. 지정하지 않으면 기존 동작과 같습니다 |
 
 ---
 
@@ -119,10 +120,34 @@ Footer 없이 Header와 Body 영역만 사용하는 모달입니다.
 
 ---
 
+## Initial Focus (처음 포커스할 요소)
+
+기본 규칙(Body → Footer → 패널의 첫 포커스 가능 요소)이 맞지 않을 때 `initialFocusRef`로 처음 포커스할 요소를 지정합니다.
+예를 들어 검색 모달에서 첫 요소인 분류 대신 검색어 입력에 바로 포커스를 줄 수 있습니다.
+
+- 요소가 모달 패널 안에 있을 때만 씁니다. 패널 밖 요소를 넘기면 무시하고 기본 규칙을 따릅니다.
+- 요소가 없거나(`ref.current`가 `null`), 포커스를 받지 못하면(`disabled` 등) 기본 규칙으로 돌아갑니다.
+- 요소 자신이나 그 안쪽 요소(포커스를 안쪽 입력으로 넘기는 래퍼 등)에 포커스가 가면 성공으로 봅니다.
+- 포커스를 거는 시점은 기본 규칙과 같습니다. (열린 직후 한 번) 열린 뒤에 ref나 `ref.current`가 바뀌어도 다시 포커스하지 않습니다.
+- 필요할 때만 씁니다. 처음 포커스가 제목 대신 입력에 가면 스크린리더가 입력부터 읽을 수 있으므로, 기본 규칙이 맞지 않는 경우에만 지정합니다.
+
+```tsx
+const keywordRef = useRef<HTMLInputElement>(null);
+
+<Modal open={open} title="게시글 검색" initialFocusRef={keywordRef} onClose={close}>
+  <Select id="category" label="분류" options={options} />
+  <Input ref={keywordRef} id="keyword" label="검색어" />
+</Modal>
+```
+
+<Canvas of={ModalStories.InitialFocus} />
+
+---
+
 ## Accessibility
 
 - 패널에 `role="dialog"`(또는 `role` prop으로 `"alertdialog"`)와 `aria-modal="true"`를 적용하고, `title`이 있으면 `aria-labelledby`로 제목과 연결합니다. `ariaDescribedBy`를 주면 설명문도 `aria-describedby`로 연결합니다.
-- 열리면 Body → Footer → 패널 순서로 첫 번째 포커스 가능 요소에 포커스가 이동하고, 닫히면 열기 전 포커스 위치로 돌아갑니다.
+- 열리면 Body → Footer → 패널 순서로 첫 번째 포커스 가능 요소에 포커스가 이동하고, 닫히면 열기 전 포커스 위치로 돌아갑니다. `initialFocusRef`를 주면 그 요소가 패널 안에 있고 포커스를 받을 때 그 요소에 먼저 포커스합니다.
 - Tab / Shift+Tab 포커스는 모달 안에서만 순환합니다.
 - 열려 있는 동안 모달 바깥(`body`의 다른 직속 자식, 앱의 `#root` 등)에 `inert` 속성을 줍니다. 바깥 요소는 코드의 `focus()`, 클릭, 스크린리더의 가상 커서로도 닿지 않고 접근성 트리에서도 빠집니다. 닫히면 Modal이 준 `inert`만 지우고(원래 `inert`였던 요소는 그대로), 그다음 열기 전 요소로 포커스를 돌려줍니다.
 - ESC 키와 딤 영역 클릭으로 닫을 수 있으며, `closeOnEsc` / `closeOnDimmed`로 끌 수 있습니다.

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 
+import { focusInitial } from './focusInitial';
 import { inertOutside } from './inertOutside';
 import type { ModalProps } from './Modal.types';
 
@@ -35,6 +36,7 @@ function Modal({
     panelClassName = '',
     role = 'dialog',
     ariaDescribedBy,
+    initialFocusRef,
 }: ModalProps) {
     const titleId = useId();
     const panelRef = useRef<HTMLElement>(null);
@@ -43,8 +45,11 @@ function Modal({
 
     // onClose가 렌더마다 새로 만들어져도 effect가 다시 실행되지 않도록 ref에 보관
     const onCloseRef = useRef(onClose);
+    // initialFocusRef도 같은 이유로 보관한다. (열릴 때만 읽고, 바뀌어도 열기 effect를 다시 돌리지 않는다)
+    const initialFocusRefRef = useRef(initialFocusRef);
     useEffect(() => {
         onCloseRef.current = onClose;
+        initialFocusRefRef.current = initialFocusRef;
     });
 
     // 열릴 때: 스크롤 잠금 + 바깥 inert + 포커스 이동 / 닫힐 때: 원복 + 포커스 복귀
@@ -59,13 +64,19 @@ function Modal({
         // 포커스 트랩은 Tab만 막는다. inert는 코드의 focus(), 클릭, 스크린리더 가상 커서와 접근성 트리까지 막는다.
         const restoreInert = modalRef.current ? inertOutside(modalRef.current) : () => {};
 
+        // 첫 포커스: initialFocusRef가 패널 안에 있고 포커스를 받으면 그 요소, 아니면 기존 규칙(Body → Footer → 패널)
         const panel = panelRef.current;
-        const initialTarget =
-            getFocusable(panel?.querySelector<HTMLElement>('.ui-modal__body') ?? null)[0] ??
-            getFocusable(panel?.querySelector<HTMLElement>('.ui-modal__footer') ?? null)[0] ??
-            getFocusable(panel)[0] ??
-            panel;
-        initialTarget?.focus();
+        focusInitial<HTMLElement>({
+            panel,
+            preferred: initialFocusRefRef.current?.current,
+            fallback: () =>
+                getFocusable(panel?.querySelector<HTMLElement>('.ui-modal__body') ?? null)[0] ??
+                getFocusable(panel?.querySelector<HTMLElement>('.ui-modal__footer') ?? null)[0] ??
+                getFocusable(panel)[0] ??
+                panel,
+            // 래퍼 요소가 안쪽 요소로 포커스를 넘겨도 성공으로 본다
+            isFocused: (target) => target.contains(document.activeElement),
+        });
 
         return () => {
             document.body.style.overflow = previousOverflow;
