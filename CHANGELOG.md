@@ -6,6 +6,18 @@
 릴리스 자동화는 `v0.1.0` 태그(없으면 `release-please-config.json`의 `bootstrap-sha`) 이후의 커밋부터 읽고, 비교 링크는 `v0.1.0` 태그를 기준으로 만듭니다.
 하위호환 기준과 커밋 제목 규칙은 Storybook의 `Introduction/Compatibility Policy` 문서(`src/stories/introduction/Compatibility Policy.mdx`)를 따릅니다.
 
+## [0.2.0](https://github.com/yumin-pub/ars-admin-ui/compare/v0.1.0...v0.2.0) (2026-12-03)
+
+
+### Added
+
+* **modal:** 첫 포커스 대상을 지정하는 initialFocusRef prop 추가 ([f08e389](https://github.com/yumin-pub/ars-admin-ui/commit/f08e389ad1fccf7a561619bdc76c32d602e20401))
+
+
+### Fixed
+
+* **modal:** 모달이 열린 동안 바깥 본문에 inert 적용 ([1879664](https://github.com/yumin-pub/ars-admin-ui/commit/187966405217116a6261a097a535031684a21c55))
+
 ## 0.1.0 (2026-10-27)
 
 첫 기준선입니다. 저장소를 시작한 2026-06-11부터 지금까지의 변경을 한 덩어리로 정리했습니다. 이후 항목은 이 위에 쌓입니다.
