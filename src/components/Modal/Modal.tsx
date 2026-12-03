@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 
+import { inertOutside } from './inertOutside';
 import type { ModalProps } from './Modal.types';
 
 const FOCUSABLE_SELECTOR = [
@@ -37,6 +38,8 @@ function Modal({
 }: ModalProps) {
     const titleId = useId();
     const panelRef = useRef<HTMLElement>(null);
+    // portal로 body 바로 아래에 그려지는 모달 최상위 요소 (inert에서 제외할 기준)
+    const modalRef = useRef<HTMLDivElement>(null);
 
     // onClose가 렌더마다 새로 만들어져도 effect가 다시 실행되지 않도록 ref에 보관
     const onCloseRef = useRef(onClose);
@@ -44,13 +47,17 @@ function Modal({
         onCloseRef.current = onClose;
     });
 
-    // 열릴 때: 스크롤 잠금 + 포커스 이동 / 닫힐 때: 원복 + 포커스 복귀
+    // 열릴 때: 스크롤 잠금 + 바깥 inert + 포커스 이동 / 닫힐 때: 원복 + 포커스 복귀
     useEffect(() => {
         if (!open) return;
 
         const previouslyFocused = document.activeElement as HTMLElement | null;
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
+
+        // 모달 바깥(body의 다른 직속 자식, 앱의 #root 등)을 inert로 막는다.
+        // 포커스 트랩은 Tab만 막는다. inert는 코드의 focus(), 클릭, 스크린리더 가상 커서와 접근성 트리까지 막는다.
+        const restoreInert = modalRef.current ? inertOutside(modalRef.current) : () => {};
 
         const panel = panelRef.current;
         const initialTarget =
@@ -62,6 +69,8 @@ function Modal({
 
         return () => {
             document.body.style.overflow = previousOverflow;
+            // inert를 먼저 풀어야 열기 전 요소로 포커스를 돌려줄 수 있다. (inert인 요소는 focus()를 받지 않는다)
+            restoreInert();
             previouslyFocused?.focus?.();
         };
     }, [open]);
@@ -124,7 +133,7 @@ function Modal({
         .join(' ');
 
     return createPortal(
-        <div className={modalClassList}>
+        <div ref={modalRef} className={modalClassList}>
             <div
                 className="ui-modal__dimmed"
                 aria-hidden="true"
